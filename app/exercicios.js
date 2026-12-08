@@ -2,7 +2,8 @@
 // o app compara o resultado do aluno com o resultado do gabarito.
 //   ordenado: true  -> a ordem das linhas importa
 //   ordenado: false -> compara como conjunto de linhas
-// Números são comparados com 1 casa decimal; nomes de colunas não são verificados.
+// Números são comparados com 1 casa decimal, salvo se o exercício definir casasDecimais.
+// Nomes de colunas não são verificados.
 
 window.NIVEIS = {
   1: "Fundamentos",
@@ -154,7 +155,7 @@ JOIN alimentos a USING (id);`,
     nivel: 3,
     titulo: "Quanto até o limite de sódio?",
     enunciado: `A OMS recomenda no máximo <b>2000 mg de sódio por dia</b>. Para os alimentos com sódio maior que zero, calcule <b>quantos gramas</b> bastam para atingir esse limite.
-Retorne <code>descricao</code> e os gramas (1 casa decimal) dos <b>10 alimentos que atingem o limite com menos gramas</b>, do menor para o maior.`,
+Retorne <code>descricao</code> e os gramas (1 casa decimal) dos <b>10 alimentos que atingem o limite com menos gramas</b>, do menor para o maior. Em caso de empate no valor arredondado, ordene pela descrição em ordem crescente.`,
     dica: "Regra de três: gramas = 2000 / sodio_mg * 100. Filtre sodio_mg > 0 para não dividir por zero.",
     ordenado: true,
     solucao: `SELECT
@@ -162,7 +163,7 @@ Retorne <code>descricao</code> e os gramas (1 casa decimal) dos <b>10 alimentos 
   ROUND(2000 / sodio_mg * 100, 1) AS gramas_para_limite
 FROM alimentos
 WHERE sodio_mg > 0
-ORDER BY gramas_para_limite
+ORDER BY gramas_para_limite, descricao
 LIMIT 10;`,
   },
   {
@@ -216,6 +217,7 @@ WHERE qtd >= 8 AND pos = 1;`,
 <br><small>Esse fator explica por que confundir arroz/feijão cru com cozido estraga qualquer cálculo de dieta.</small>`,
     dica: "Self-join: a tabela com ela mesma, uma vez como 'cru' e outra como 'cozido'. split_part(descricao, ', ', 2) extrai o tipo.",
     ordenado: false,
+    casasDecimais: 2,
     solucao: `WITH feijao AS (
   SELECT
     split_part(descricao, ', ', 2) AS tipo,

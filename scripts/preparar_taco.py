@@ -25,6 +25,7 @@ import json
 import re
 import sqlite3
 import sys
+from math import isfinite
 from pathlib import Path
 
 import openpyxl
@@ -83,8 +84,11 @@ def limpar_valor(valor):
 
 def ler_taco(caminho):
     wb = openpyxl.load_workbook(caminho, read_only=True, data_only=True)
-    aba = wb.worksheets[0]  # 'CMVCol taco3': centesimal, minerais e vitaminas
-    linhas = list(aba.iter_rows(values_only=True))
+    try:
+        aba = wb.worksheets[0]  # 'CMVCol taco3': centesimal, minerais e vitaminas
+        linhas = list(aba.iter_rows(values_only=True))
+    finally:
+        wb.close()
     indices = mapear_colunas(linhas[:3])
 
     alimentos = []
@@ -93,9 +97,10 @@ def ler_taco(caminho):
         # pula linhas de grupo ("Cereais e derivados") e cabeçalhos repetidos
         if not isinstance(numero, (int, float)):
             continue
+        descricao = linha[indices["descricao"]]
         registro = {
             "id": int(numero),
-            "descricao": re.sub(r"\s+", " ", str(linha[indices["descricao"]])).strip(),
+            "descricao": re.sub(r"\s+", " ", str(descricao)).strip() if descricao is not None else "",
         }
         for nome in list(COLUNAS)[2:]:
             registro[nome] = limpar_valor(linha[indices[nome]])
@@ -108,14 +113,20 @@ def ler_taco(caminho):
 
 
 def validar(alimentos):
+    if not alimentos:
+        raise ValueError("Nenhum alimento encontrado na planilha")
     ids = [a["id"] for a in alimentos]
-    assert len(ids) == len(set(ids)), "IDs duplicados"
-    assert ids == sorted(ids), "IDs fora de ordem"
+    if len(ids) != len(set(ids)):
+        raise ValueError("IDs duplicados")
+    if ids != sorted(ids):
+        raise ValueError("IDs fora de ordem")
     for a in alimentos:
-        assert a["descricao"], f"Descrição vazia no id {a['id']}"
+        if not a["descricao"]:
+            raise ValueError(f"Descrição vazia no id {a['id']}")
         for nome in list(COLUNAS)[2:]:
             v = a[nome]
-            assert v is None or v >= 0, f"Valor negativo: id {a['id']} {nome}={v}"
+            if v is not None and (not isfinite(v) or v < 0):
+                raise ValueError(f"Valor inválido: id {a['id']} {nome}={v}")
 
 
 def salvar_csv(alimentos, destino):
