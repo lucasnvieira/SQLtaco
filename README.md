@@ -34,33 +34,15 @@ Limpeza: `Tr` vira 0; `NA`, `*` e células vazias viram NULL; carboidrato negati
 
 ## Reproduzir no seu computador
 
-Para usar o treino, abra o [projeto publicado](https://lucasnvieira.github.io/SQLtaco/). Para rodar a aplicação localmente, execute a partir da pasta que contém este README:
+Só é preciso se você quiser refazer a base ou mexer no código. Para usar o treino, abra o [projeto publicado](https://lucasnvieira.github.io/SQLtaco/).
 
 ```bash
-python -m http.server 8765 --bind 127.0.0.1 --directory app
+pip install -r requirements.txt
+python scripts/preparar_taco.py dados/bruto/taco_4a_edicao.xlsx
+python -m http.server 8765 --directory app
 ```
 
-Abra http://localhost:8765. Se `python` só estiver disponível como `python3` no seu sistema, use esse comando. O `app/taco_data.js` já contém os dados do treino. O navegador precisa de conexão para carregar o DuckDB-WASM e o CodeMirror.
-
-Para refazer os três arquivos de dados, use um ambiente virtual. Os comandos foram conferidos com Python 3.13.
-
-No PowerShell:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe scripts/preparar_taco.py dados/bruto/taco_4a_edicao.xlsx
-```
-
-No Linux ou macOS:
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scripts/preparar_taco.py dados/bruto/taco_4a_edicao.xlsx
-```
-
-O script sobrescreve `dados/taco.csv`, `dados/taco.sqlite` e `app/taco_data.js`. Se a planilha de entrada estiver ausente, obtenha a 4ª edição na [página da TACO em Excel](https://nepa.unicamp.br/publicacoes/tabela-taco-excel/) e salve-a no caminho usado no comando.
+Depois, abra http://localhost:8765 no navegador (o endereço aponta para o seu próprio computador). O `app/taco_data.js` gerado fica versionado, então para só rodar o app basta o último comando. A planilha original está na [página da TACO em Excel](https://nepa.unicamp.br/publicacoes/tabela-taco-excel/).
 
 Para adicionar exercícios, edite `app/exercicios.js`: cada um precisa de uma `solucao`, e o app compara o resultado do aluno com o dela.
 
