@@ -5,6 +5,10 @@ O SQL roda no navegador com DuckDB-WASM: não há backend.
 
 **Veja o projeto:** https://lucasnvieira.github.io/SQLtaco/
 
+> **Contexto:** projeto feito para o contexto brasileiro. A base (TACO), os enunciados e o app estão em português (pt-BR).
+>
+> *Note for English readers: this project was built for a Brazilian audience. The data (TACO), the exercises and the app are in Brazilian Portuguese.*
+
 As decisões de modelagem e de produto estão explicadas no [CHANGELOG.md](CHANGELOG.md).
 
 ## Estrutura
