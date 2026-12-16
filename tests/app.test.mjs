@@ -60,20 +60,22 @@ function prepararNavegador() {
     configurable: true, writable: true,
     value: { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => guardado.set(k, String(v)) },
   });
+  const editores = [];
   globalThis.CodeMirror = {
-    fromTextArea: () => ({
-      valor: "", on() {}, getValue() { return this.valor; }, setValue(v) { this.valor = v; },
+    fromTextArea: (_area, opcoes) => editores[editores.push({
+      opcoes, valor: "", on() {}, getValue() { return this.valor; }, setValue(v) { this.valor = v; },
       setCursor() {}, lineCount: () => 1, focus() {},
-    }),
+    }) - 1],
   };
+  globalThis.Worker = class {};
   const { EXERCICIOS, NIVEIS } = lerScriptDoApp("exercicios.js");
   Object.assign(globalThis, { EXERCICIOS, NIVEIS, TACO: { colunas: ["id"], linhas: [] } });
-  return elemento;
+  return { elemento, editor: () => editores[0] };
 }
 
 // Roda o script do app como módulo ES, com o DuckDB trocado e as funções exportadas.
 function carregarApp({ duckdb = DUCKDB_QUE_FALHA, codeMirror = true } = {}) {
-  const elemento = prepararNavegador();
+  const { elemento, editor } = prepararNavegador();
   if (!codeMirror) delete globalThis.CodeMirror;
   const fonte = MODULO.replace(URL_DUCKDB, duckdb)
     + "\nexport { comparar, chave, formatarLinha, normalizarValor, tacoCSV, escapar };\n";
@@ -83,7 +85,7 @@ function carregarApp({ duckdb = DUCKDB_QUE_FALHA, codeMirror = true } = {}) {
   console.error = (...args) => errosNoConsole.push(args);
   const modulo = import(gravar(fonte));
   modulo.then(restaurarConsole, restaurarConsole);
-  return { modulo, elemento, errosNoConsole, restaurarConsole };
+  return { modulo, elemento, editor, errosNoConsole, restaurarConsole };
 }
 
 let app;
@@ -221,4 +223,43 @@ test("sem o CodeMirror do CDN, o editor vira um textarea e a página continua de
   area.value = "SELECT 1";
   area.dispatchEvent(new Event("input"));
   assert.equal(JSON.parse(localStorage.getItem("sqltaco.rascunhos"))["primeiro-contato"], "SELECT 1");
+});
+
+// ---------- ordem da carga ----------
+
+// DuckDB falso que funciona: registra as consultas e segura a criação da tabela.
+const DUCKDB_COM_REGISTRO = gravar(`
+const vazia = { schema: { fields: [] }, numRows: 0, getChildAt: () => null };
+export const getJsDelivrBundles = () => ({});
+export const selectBundle = async () => ({ mainWorker: "worker.js", mainModule: "duckdb.wasm" });
+export class VoidLogger {}
+export class AsyncDuckDB {
+  async instantiate() {}
+  async open() {}
+  async registerFileText() {}
+  async connect() {
+    return {
+      query: async (sql) => {
+        globalThis.consultas.push(sql.trim());
+        if (sql.includes("CREATE TABLE alimentos")) await globalThis.cargaLiberada;
+        return vazia;
+      },
+    };
+  }
+}
+`);
+
+test("Ctrl+Enter durante a carga não roda a query do aluno antes dos gabaritos", async () => {
+  let liberarCarga;
+  globalThis.consultas = [];
+  globalThis.cargaLiberada = new Promise((pronto) => (liberarCarga = pronto));
+  const { modulo, elemento, editor } = carregarApp({ duckdb: DUCKDB_COM_REGISTRO });
+  await new Promise((pronto) => setTimeout(pronto, 20)); // carga parada no CREATE TABLE
+  editor().setValue("DELETE FROM alimentos");
+  editor().opcoes.extraKeys["Ctrl-Enter"]();
+  liberarCarga();
+  await modulo;
+  assert.equal(elemento("db-text").textContent, "DuckDB pronto");
+  assert.ok(!globalThis.consultas.includes("DELETE FROM alimentos"), globalThis.consultas.join("\n"));
+  assert.equal(globalThis.consultas.length, 2 + EXERCICIOS.length); // DROP, CREATE e um por gabarito
 });

@@ -359,6 +359,7 @@ editor.on("change", () => {
 
 // ---------- banco ----------
 let conn = null;
+let bancoPronto = false; // só depois da tabela e dos gabaritos; antes disso, nada do aluno roda
 const esperado = {}; // resultados dos gabaritos, calculados uma vez na carga
 
 function tacoCSV() {
@@ -389,6 +390,7 @@ async function iniciarBanco() {
   conn = await db.connect();
   await criarTabela();
   for (const ex of EXERCICIOS) esperado[ex.id] = await rodar(ex.solucao);
+  bancoPronto = true;
 }
 
 async function rodar(sql) {
@@ -535,7 +537,7 @@ function renderErro(e) {
 }
 
 async function executar() {
-  if (!conn) return;
+  if (!bancoPronto) return;
   esconderFeedback();
   try {
     const res = await rodar(editor.getValue());
@@ -549,7 +551,7 @@ async function executar() {
 
 async function verificar() {
   const ex = exercicioAtual();
-  if (!conn) return;
+  if (!bancoPronto) return;
   const res = await executar();
   if (!res) {
     mostrarFeedback("err", "<b>A query deu erro.</b> Corrija e tente de novo; a mensagem do DuckDB está abaixo.");
