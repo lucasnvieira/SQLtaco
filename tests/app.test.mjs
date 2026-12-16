@@ -72,8 +72,9 @@ function prepararNavegador() {
 }
 
 // Roda o script do app como módulo ES, com o DuckDB trocado e as funções exportadas.
-function carregarApp({ duckdb = DUCKDB_QUE_FALHA } = {}) {
+function carregarApp({ duckdb = DUCKDB_QUE_FALHA, codeMirror = true } = {}) {
   const elemento = prepararNavegador();
+  if (!codeMirror) delete globalThis.CodeMirror;
   const fonte = MODULO.replace(URL_DUCKDB, duckdb)
     + "\nexport { comparar, chave, formatarLinha, normalizarValor, tacoCSV, escapar };\n";
   const errosNoConsole = [];
@@ -206,4 +207,18 @@ test("o enunciado aparece enquanto o DuckDB ainda está baixando", async () => {
   restaurarConsole();
   assert.match(elemento("prompt").innerHTML, /Primeiro contato/);
   assert.equal(elemento("db-text").textContent, ""); // ainda carregando
+});
+
+// ---------- editor sem CodeMirror ----------
+
+test("sem o CodeMirror do CDN, o editor vira um textarea e a página continua de pé", async () => {
+  const { modulo, elemento } = carregarApp({ codeMirror: false });
+  await modulo;
+  assert.match(elemento("prompt").innerHTML, /Primeiro contato/);
+  assert.equal(elemento("db-text").textContent, "Falha ao carregar o banco");
+  const area = elemento("sql");
+  assert.equal(area.value, "-- escreva sua query aqui\n");
+  area.value = "SELECT 1";
+  area.dispatchEvent(new Event("input"));
+  assert.equal(JSON.parse(localStorage.getItem("sqltaco.rascunhos"))["primeiro-contato"], "SELECT 1");
 });

@@ -155,6 +155,11 @@ details.schema[open] summary::before { transform: rotate(90deg); }
 .schema-notes { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; padding-left: 18px; }
 
 .editor-card { overflow: hidden; }
+/* textarea visível só se o CodeMirror não carregar (com ele, fica display: none) */
+#sql {
+  display: block; width: 100%; min-height: 170px; padding: 10px 14px; border: 0; resize: vertical;
+  font: 14px/1.55 var(--mono); background: var(--code-bg); color: var(--ink);
+}
 .CodeMirror {
   height: auto; min-height: 170px; font-family: var(--mono); font-size: 14px; line-height: 1.55;
   background: var(--code-bg); color: var(--ink); padding: 6px 0;
@@ -314,7 +319,27 @@ let rascunhos = store.get("rascunhos", {});
 let atual = store.get("atual", EXERCICIOS[0].id);
 
 // ---------- editor ----------
-const editor = CodeMirror.fromTextArea(document.getElementById("sql"), {
+// O CodeMirror vem de CDN. Se ele não carregar, o próprio textarea assume, com a
+// mesma interface usada aqui, em vez de o script parar e a página ficar vazia.
+function editorSimples(area) {
+  area.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter" && (evento.ctrlKey || evento.metaKey)) {
+      evento.preventDefault();
+      executar();
+    }
+  });
+  return {
+    getValue: () => area.value,
+    setValue: (texto) => { area.value = texto; area.dispatchEvent(new Event("input")); },
+    on: (_evento, funcao) => area.addEventListener("input", funcao),
+    setCursor: () => {},
+    lineCount: () => 1,
+    focus: () => area.focus(),
+  };
+}
+
+const areaSql = document.getElementById("sql");
+const editor = typeof CodeMirror === "undefined" ? editorSimples(areaSql) : CodeMirror.fromTextArea(areaSql, {
   mode: "text/x-sql",
   screenReaderLabel: "Consulta SQL",
   lineNumbers: true,
