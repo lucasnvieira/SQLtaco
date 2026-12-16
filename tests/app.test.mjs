@@ -187,3 +187,23 @@ test("se o banco não abrir, mostra o exercício, o erro e mantém os botões de
   assert.equal(elemento("btn-check").disabled, true);
   assert.equal(errosNoConsole.length, 1);
 });
+
+// ---------- carga do DuckDB pelo CDN ----------
+
+test("se o CDN do DuckDB não responder, a página mostra o exercício e o erro", async () => {
+  const semCdn = pathToFileURL(path.join(TMP, "cdn-fora-do-ar.mjs")).href; // arquivo que não existe
+  const { modulo, elemento } = carregarApp({ duckdb: semCdn });
+  await modulo;
+  assert.match(elemento("prompt").innerHTML, /Primeiro contato/);
+  assert.equal(elemento("db-text").textContent, "Falha ao carregar o banco");
+  assert.match(elemento("results").innerHTML, /error-box/);
+});
+
+test("o enunciado aparece enquanto o DuckDB ainda está baixando", async () => {
+  const lento = gravar("await new Promise(() => {});\n"); // download que não termina
+  const { elemento, restaurarConsole } = carregarApp({ duckdb: lento });
+  await new Promise((pronto) => setTimeout(pronto, 50));
+  restaurarConsole();
+  assert.match(elemento("prompt").innerHTML, /Primeiro contato/);
+  assert.equal(elemento("db-text").textContent, ""); // ainda carregando
+});

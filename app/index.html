@@ -298,7 +298,9 @@ footer.credit a { color: inherit; }
 <script src="taco_data.js"></script>
 <script src="exercicios.js"></script>
 <script type="module">
-import * as duckdb from "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm";
+// Importado dentro de iniciarBanco(): assim os exercícios aparecem sem esperar o
+// download e, se o CDN falhar, a página mostra o erro em vez de ficar em branco.
+const DUCKDB_URL = "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm";
 
 const MAX_LINHAS_EXIBIDAS = 500;
 
@@ -350,6 +352,7 @@ async function criarTabela() {
 }
 
 async function iniciarBanco() {
+  const duckdb = await import(DUCKDB_URL);
   const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
   const workerUrl = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" }));
   const worker = new Worker(workerUrl);
