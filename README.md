@@ -50,6 +50,8 @@ Depois, abra http://localhost:8765 no navegador (o endereço aponta para o seu p
 
 Para adicionar exercícios, edite `app/exercicios.js`: cada um precisa de uma `solucao`, e o app compara o resultado do aluno com o dela.
 
+Depois de mexer nos exercícios, rode os testes: `pip install -r requirements-dev.txt`, `python -m pytest -q` e `node --test tests/app.test.mjs`. Eles também rodam no GitHub Actions a cada mudança.
+
 ## Licença
 
 - **Código** (`app/`, `scripts/` e configurações): [MIT](LICENSE).
