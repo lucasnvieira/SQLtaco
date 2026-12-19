@@ -1,0 +1,6 @@
+# Dependências só dos testes. O app em app/ não precisa de Python.
+-r requirements.txt
+pytest>=8,<10
+# Mesma versão do DuckDB embutida no @duckdb/duckdb-wasm@1.29.0 carregado pelo app.
+# Ao trocar a versão do duckdb-wasm em app/index.html, atualize esta linha.
+duckdb==1.1.1
